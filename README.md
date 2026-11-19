@@ -9,7 +9,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20Web-blue?style=flat-square" alt="Platform">
-  <img src="https://img.shields.io/badge/Version-v1.2.0-brightgreen?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-v1.2.1-brightgreen?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/Portable-No%20Install-orange?style=flat-square" alt="No Install">
   <img src="https://img.shields.io/badge/Multi--Window-Supported-blueviolet?style=flat-square" alt="Multi-Window">
   <img src="https://img.shields.io/badge/.NET-9.0-purple?style=flat-square" alt=".NET 9">

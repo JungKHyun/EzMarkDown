@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.IO.Pipes;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -10,6 +12,10 @@ internal static class Program
 {
     private const string MutexName = "MDDesk_SingleInstance_Mutex_Session";
     private const string PipeName = "MDDesk_OpenFile_Pipe_Session";
+    private const int ASFW_ANY = -1;
+
+    [DllImport("user32.dll")]
+    private static extern bool AllowSetForegroundWindow(int dwProcessId);
 
     [STAThread]
     private static void Main(string[] args)
@@ -21,6 +27,9 @@ internal static class Program
 
         if (!isFirstInstance)
         {
+            // 실행 중인 메인 프로세스가 새로 띄우는 창을 전면(Foreground)으로 활성화할 수 있도록 권한 위임
+            AllowSetForegroundWindow(ASFW_ANY);
+
             // 이미 실행 중인 프로세스가 있으면, 파일 경로 또는 새 창 요청 신호를 전달하고 즉시 종료
             var message = (!string.IsNullOrWhiteSpace(initialFile) && File.Exists(initialFile))
                 ? Path.GetFullPath(initialFile)
@@ -210,12 +219,19 @@ internal sealed class MDDeskApplicationContext : ApplicationContext
         };
 
         form.Show();
+        form.BringToFrontAndFocus();
         return form;
     }
 }
 
 internal sealed class MainForm : Form
 {
+    private const int WM_MOUSEACTIVATE = 0x0021;
+    private const int MA_ACTIVATE = 1;
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
     private readonly MDDeskApplicationContext appContext;
     private readonly WebView2 webView = new() { Dock = DockStyle.Fill };
     private readonly string? startupPath;
@@ -253,6 +269,27 @@ internal sealed class MainForm : Form
         Controls.Add(webView);
         Shown += async (_, _) => await InitializeWebViewAsync();
         FormClosing += (_, _) => SaveWindowBounds();
+
+        Activated += (_, _) =>
+        {
+            if (webView != null && webView.CanFocus)
+            {
+                webView.Focus();
+            }
+        };
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        if (m.Msg == WM_MOUSEACTIVATE)
+        {
+            m.Result = (IntPtr)MA_ACTIVATE;
+            if (webView?.CanFocus == true)
+            {
+                webView.Focus();
+            }
+        }
+        base.WndProc(ref m);
     }
 
     public void BringToFrontAndFocus()
@@ -262,6 +299,12 @@ internal sealed class MainForm : Form
 
         BringToFront();
         Activate();
+        SetForegroundWindow(Handle);
+
+        if (webView != null && webView.CanFocus)
+        {
+            webView.Focus();
+        }
     }
 
     public void BringToFrontAndLoadFile(string path)
@@ -347,6 +390,17 @@ internal sealed class MainForm : Form
         settings.IsPasswordAutosaveEnabled = false;
         settings.IsGeneralAutofillEnabled = false;
 
+        webView.Enter += (_, _) =>
+        {
+            try
+            {
+                webView.Select();
+                webView.Focus();
+                _ = webView.ExecuteScriptAsync("window.focus();");
+            }
+            catch { }
+        };
+
         webView.CoreWebView2.WebMessageReceived += WebMessageReceived;
         webView.CoreWebView2.NavigationCompleted += async (_, _) =>
         {
@@ -355,6 +409,18 @@ internal sealed class MainForm : Form
             {
                 await LoadFileAsync(startupPath);
             }
+
+            BeginInvoke(new Action(() =>
+            {
+                BringToFrontAndFocus();
+                try
+                {
+                    webView.Select();
+                    webView.Focus();
+                    _ = webView.ExecuteScriptAsync("window.focus();");
+                }
+                catch { }
+            }));
         };
         webView.CoreWebView2.NewWindowRequested += (_, e) =>
         {
