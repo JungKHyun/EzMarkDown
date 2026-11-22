@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MD Desk</title>
+  <style id="printPageStyle">
+    @page { size: A4 portrait; margin: 15mm; }
+  </style>
   <style>
     :root {
       color-scheme: light;
@@ -310,6 +313,135 @@
       font-family: "Cascadia Code", Consolas, monospace; font-size: 12px;
       overflow-x: auto;
     }
+
+    /* 인쇄 설정 모달 스타일 */
+    .print-form { display: flex; flex-direction: column; gap: 14px; }
+    .print-field { display: flex; flex-direction: column; gap: 6px; }
+    .print-field label.field-label { font-size: 13px; font-weight: 700; color: var(--text); }
+    .print-paper-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    }
+    .print-option-btn {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+      padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
+      background: var(--panel-2); cursor: pointer; text-align: left; transition: .12s;
+    }
+    .print-option-btn:hover { border-color: var(--accent); }
+    .print-option-btn.active {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--accent);
+    }
+    .print-option-btn strong { font-size: 13px; }
+    .print-option-btn span { font-size: 11px; color: var(--muted); }
+    .print-option-btn.active span { color: var(--accent); opacity: .85; }
+    .print-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .print-seg { display: flex; gap: 6px; }
+    .print-seg .print-option-btn { flex: 1; align-items: center; text-align: center; padding: 8px 6px; }
+    .print-check {
+      display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; user-select: none;
+    }
+    .print-check input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+    .print-summary {
+      padding: 10px 12px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line);
+      font-size: 12.5px; color: var(--muted); display: flex; align-items: center; justify-content: space-between;
+    }
+    .print-summary strong { color: var(--text); }
+    .print-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+    .btn-secondary {
+      padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 6px;
+      background: var(--panel); color: var(--text); cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .btn-secondary:hover { background: var(--panel-2); }
+    .btn-primary {
+      padding: 8px 18px; border: 0; border-radius: 6px;
+      background: var(--accent); color: white; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    .print-doc-header {
+      display: none;
+      margin-bottom: 18px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #d0d7de;
+      font-size: 12px;
+      color: #57606a;
+    }
+
+    /* 인쇄 전용 스타일 */
+    @media print {
+      body.print-light {
+        color-scheme: light !important;
+        --bg: #ffffff;
+        --panel: #ffffff;
+        --panel-2: #f6f8fa;
+        --line: #d0d7de;
+        --line-strong: #afb8c1;
+        --text: #1f2328;
+        --muted: #57606a;
+        --accent: #0969da;
+        --accent-soft: #ddf4ff;
+      }
+      html, body {
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        overflow: visible !important;
+        background: var(--panel) !important;
+        color: var(--text) !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .titlebar, .toolbar, .sidebar, .resize-handle, .statusbar, .to-top,
+      .drop-zone, .modal-backdrop, .toast, .editor-pane {
+        display: none !important;
+      }
+      .app, .workspace, .main {
+        display: block !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .pane-grid,
+      .pane-grid[data-mode="preview"],
+      .pane-grid[data-mode="edit"],
+      .pane-grid[data-mode="split"] {
+        display: block !important;
+        height: auto !important;
+      }
+      .pane-grid .preview-pane {
+        display: block !important;
+        visibility: visible !important;
+        overflow: visible !important;
+        height: auto !important;
+        background: transparent !important;
+      }
+      #preview {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: 0 !important;
+      }
+      body.print-with-header .print-doc-header {
+        display: flex !important;
+        justify-content: space-between;
+        align-items: center;
+      }
+      #preview :is(h1, h2, h3, h4, h5, h6) {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      #preview :is(pre, blockquote, table, .mermaid-block, tr, img) {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      #preview pre {
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+    }
   </style>
 </head>
 <body>
@@ -317,7 +449,7 @@
     <header class="titlebar">
       <span class="logo">M</span>
       <span id="documentTitle">새 문서.md</span><span id="dirtyMark"></span>
-      <span style="margin-left:auto;opacity:.7">MD Desk v1.2.1</span>
+      <span style="margin-left:auto;opacity:.7">MD Desk v1.2.2</span>
     </header>
 
     <nav class="toolbar" aria-label="도구 모음">
@@ -329,6 +461,7 @@
           <button data-action="open-new-window">새 창에서 파일 열기 <span class="shortcut">Ctrl+Shift+O</span></button>
           <button data-action="save">저장 <span class="shortcut">Ctrl+S</span></button>
           <button data-action="save-as">다른 이름으로 저장</button>
+          <button data-action="print">인쇄 / 용지 설정... <span class="shortcut">Ctrl+P</span></button>
         </div></div>
         <div class="menu"><button class="menu-button">편집</button><div class="menu-panel">
           <button data-action="undo">실행 취소 <span class="shortcut">Ctrl+Z</span></button>
@@ -350,6 +483,7 @@
       </div>
       <button class="tool" data-action="open" title="Markdown 파일 열기 (Ctrl+O)">📂</button>
       <button class="tool" data-action="save" title="저장 (Ctrl+S)">💾</button>
+      <button class="tool" data-action="print" title="인쇄 / 용지 설정 (Ctrl+P)">🖨️</button>
       <span class="separator"></span>
       <button class="tool secondary" data-format="bold" title="굵게"><b>B</b></button>
       <button class="tool secondary" data-format="italic" title="기울임"><i>I</i></button>
@@ -377,7 +511,10 @@
         <div class="drop-zone">여기에 Markdown 파일을 놓으세요</div>
         <div class="pane-grid" data-mode="preview">
           <section class="editor-pane"><textarea id="editor" spellcheck="false" aria-label="Markdown 편집기"></textarea></section>
-          <section class="preview-pane"><article id="preview" spellcheck="true"></article></section>
+          <section class="preview-pane">
+            <div id="printDocHeader" class="print-doc-header" aria-hidden="true"></div>
+            <article id="preview" spellcheck="true"></article>
+          </section>
         </div>
         <button class="to-top" data-action="to-top" title="문서 맨 위로 이동 (Ctrl+Home)">↑ 맨 위로</button>
       </main>
@@ -585,7 +722,7 @@ graph LR
         return false;
       }
 
-      async function renderMermaidBlocks() {
+      async function renderMermaidBlocks(forceTheme = null) {
         const blocks = [...preview.querySelectorAll('.mermaid-block')];
         if (!blocks.length) return;
 
@@ -611,7 +748,7 @@ graph LR
           return;
         }
 
-        const currentTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default';
+        const currentTheme = forceTheme || (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default');
         try {
           window.mermaid.initialize({
             startOnLoad: false,
@@ -888,6 +1025,7 @@ graph LR
       }
       function setTitle(name) { currentName = name || '문서.md'; $('#documentTitle').textContent = currentName; document.title = `${currentName} - MD Desk`; }
       function toast(message) { const el = $('.toast'); el.textContent = message; el.classList.add('show'); clearTimeout(el._timer); el._timer = setTimeout(() => el.classList.remove('show'), 2200); }
+      window.mdDeskToast = toast;
 
       async function readFile(file) {
         if (!file) return;
@@ -1023,11 +1161,167 @@ graph LR
         if (type === 'list') wrapSelection('- ', '', '목록 항목');
       }
 
-      function showModal(title, htmlContent) {
+      const PAPER_PRESETS = {
+        A4:     { label: 'A4',        w: 210,   h: 297,   desc: '210 × 297 mm' },
+        A3:     { label: 'A3',        w: 297,   h: 420,   desc: '297 × 420 mm' },
+        A5:     { label: 'A5',        w: 148,   h: 210,   desc: '148 × 210 mm' },
+        B5:     { label: 'B5 (JIS)',  w: 182,   h: 257,   desc: '182 × 257 mm' },
+        letter: { label: 'Letter',    w: 215.9, h: 279.4, desc: '215.9 × 279.4 mm' },
+        legal:  { label: 'Legal',     w: 215.9, h: 355.6, desc: '215.9 × 355.6 mm' }
+      };
+
+      function loadPrintSettings() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('mdDeskPrintSettings') || '{}');
+          return {
+            paper: PAPER_PRESETS[saved.paper] ? saved.paper : 'A4',
+            orientation: saved.orientation === 'landscape' ? 'landscape' : 'portrait',
+            margin: [8, 15, 25].includes(Number(saved.margin)) ? Number(saved.margin) : 15,
+            lightTheme: saved.lightTheme !== false,
+            showHeader: Boolean(saved.showHeader)
+          };
+        } catch {
+          return { paper: 'A4', orientation: 'portrait', margin: 15, lightTheme: true, showHeader: false };
+        }
+      }
+
+      function applyPrintSettings(settings) {
+        const preset = PAPER_PRESETS[settings.paper] || PAPER_PRESETS.A4;
+        const w = settings.orientation === 'landscape' ? preset.h : preset.w;
+        const h = settings.orientation === 'landscape' ? preset.w : preset.h;
+        const styleEl = $('#printPageStyle');
+        if (styleEl) {
+          styleEl.textContent = `@page { size: ${w}mm ${h}mm; margin: ${settings.margin}mm; }`;
+        }
+        document.body.classList.toggle('print-light', settings.lightTheme);
+        document.body.classList.toggle('print-with-header', settings.showHeader);
+        const headerEl = $('#printDocHeader');
+        if (headerEl) {
+          const dateStr = new Date().toLocaleDateString('ko-KR');
+          headerEl.innerHTML = `<span>${escapeHtml(currentName)}</span><span>${escapeHtml(dateStr)}</span>`;
+        }
+        localStorage.setItem('mdDeskPrintSettings', JSON.stringify(settings));
+      }
+
+      let printMermaidRestoring = false;
+      window.addEventListener('afterprint', () => {
+        if (printMermaidRestoring) {
+          printMermaidRestoring = false;
+          renderMermaidBlocks();
+        }
+      });
+
+      async function executePrint(settings, asPdf = false) {
+        applyPrintSettings(settings);
+        closeModal();
+
+        const isDark = document.documentElement.dataset.theme === 'dark';
+        const hasMermaid = preview.querySelectorAll('.mermaid-block').length > 0;
+        if (settings.lightTheme && isDark && hasMermaid) {
+          printMermaidRestoring = true;
+          await renderMermaidBlocks('default');
+        }
+
+        const preset = PAPER_PRESETS[settings.paper] || PAPER_PRESETS.A4;
+        if (asPdf && window.chrome?.webview) {
+          window.chrome.webview.postMessage({
+            type: 'exportPdf',
+            paper: settings.paper,
+            widthMm: preset.w,
+            heightMm: preset.h,
+            orientation: settings.orientation,
+            marginMm: settings.margin,
+            suggestedName: currentName
+          });
+          return;
+        }
+
+        requestAnimationFrame(() => {
+          setTimeout(() => window.print(), 60);
+        });
+      }
+
+      function openPrintModal() {
+        const settings = loadPrintSettings();
+        const paperButtons = Object.entries(PAPER_PRESETS).map(([key, p]) =>
+          `<button type="button" class="print-option-btn${settings.paper === key ? ' active' : ''}" data-paper="${key}">
+            <strong>${p.label}</strong><span>${p.desc}</span>
+          </button>`
+        ).join('');
+
+        const isDesktop = Boolean(window.chrome?.webview);
+        showModal('인쇄 및 용지 설정', `
+          <div class="print-form">
+            <div class="print-field">
+              <label class="field-label">용지 규격</label>
+              <div class="print-paper-grid">${paperButtons}</div>
+            </div>
+            <div class="print-row-2">
+              <div class="print-field">
+                <label class="field-label">용지 방향</label>
+                <div class="print-seg">
+                  <button type="button" class="print-option-btn${settings.orientation === 'portrait' ? ' active' : ''}" data-orient="portrait"><strong>세로</strong><span>Portrait</span></button>
+                  <button type="button" class="print-option-btn${settings.orientation === 'landscape' ? ' active' : ''}" data-orient="landscape"><strong>가로</strong><span>Landscape</span></button>
+                </div>
+              </div>
+              <div class="print-field">
+                <label class="field-label">여백</label>
+                <div class="print-seg">
+                  <button type="button" class="print-option-btn${settings.margin === 8 ? ' active' : ''}" data-margin="8"><strong>좁게</strong><span>8mm</span></button>
+                  <button type="button" class="print-option-btn${settings.margin === 15 ? ' active' : ''}" data-margin="15"><strong>보통</strong><span>15mm</span></button>
+                  <button type="button" class="print-option-btn${settings.margin === 25 ? ' active' : ''}" data-margin="25"><strong>넓게</strong><span>25mm</span></button>
+                </div>
+              </div>
+            </div>
+            <label class="print-check"><input type="checkbox" id="printLightCheck"${settings.lightTheme ? ' checked' : ''}> 밝은 배경으로 인쇄 (다크 모드에서도 흰 용지 최적화)</label>
+            <label class="print-check"><input type="checkbox" id="printHeaderCheck"${settings.showHeader ? ' checked' : ''}> 상단에 문서 제목 및 날짜 표시</label>
+            <div class="print-summary" id="printSummary"></div>
+            <div class="print-actions">
+              <button type="button" class="btn-secondary" id="printCancelBtn">취소</button>
+              ${isDesktop ? '<button type="button" class="btn-secondary" id="printPdfBtn">PDF로 저장...</button>' : ''}
+              <button type="button" class="btn-primary" id="printRunBtn">인쇄하기</button>
+            </div>
+          </div>
+        `, { hideFooter: true });
+
+        const updateSummary = () => {
+          const p = PAPER_PRESETS[settings.paper];
+          const w = settings.orientation === 'landscape' ? p.h : p.w;
+          const h = settings.orientation === 'landscape' ? p.w : p.h;
+          const orientLabel = settings.orientation === 'landscape' ? '가로' : '세로';
+          $('#printSummary').innerHTML = `<span>선택된 규격</span><strong>${p.label} (${w} × ${h} mm) · ${orientLabel} · 여백 ${settings.margin}mm</strong>`;
+        };
+        updateSummary();
+
+        $$('#modalBody [data-paper]').forEach(btn => btn.addEventListener('click', () => {
+          settings.paper = btn.dataset.paper;
+          $$('#modalBody [data-paper]').forEach(b => b.classList.toggle('active', b === btn));
+          updateSummary();
+        }));
+        $$('#modalBody [data-orient]').forEach(btn => btn.addEventListener('click', () => {
+          settings.orientation = btn.dataset.orient;
+          $$('#modalBody [data-orient]').forEach(b => b.classList.toggle('active', b === btn));
+          updateSummary();
+        }));
+        $$('#modalBody [data-margin]').forEach(btn => btn.addEventListener('click', () => {
+          settings.margin = Number(btn.dataset.margin);
+          $$('#modalBody [data-margin]').forEach(b => b.classList.toggle('active', b === btn));
+          updateSummary();
+        }));
+        $('#printLightCheck').addEventListener('change', e => { settings.lightTheme = e.target.checked; });
+        $('#printHeaderCheck').addEventListener('change', e => { settings.showHeader = e.target.checked; });
+        $('#printCancelBtn').addEventListener('click', closeModal);
+        $('#printPdfBtn')?.addEventListener('click', () => executePrint(settings, true));
+        $('#printRunBtn').addEventListener('click', () => executePrint(settings, false));
+      }
+
+      function showModal(title, htmlContent, options = {}) {
         const backdrop = $('#modalBackdrop');
         if (!backdrop) return;
         $('#modalTitle').textContent = title;
         $('#modalBody').innerHTML = htmlContent;
+        const footer = backdrop.querySelector('.modal-footer');
+        if (footer) footer.style.display = options.hideFooter ? 'none' : 'flex';
         backdrop.classList.add('show');
         backdrop.style.display = 'grid';
       }
@@ -1060,6 +1354,7 @@ graph LR
         }
         if (name === 'save') return saveFile(false);
         if (name === 'save-as') return saveFile(true);
+        if (name === 'print') return openPrintModal();
         if (name === 'new') { if (dirty && !confirm('저장하지 않은 변경 내용이 있습니다. 새 문서를 만들까요?')) return; fileHandle = null; if (window.chrome?.webview) window.chrome.webview.postMessage({type:'clearPath'}); editor.value = ''; setTitle('새 문서.md'); setDirty(false); render(); setMode('edit'); resetScrolls(); }
         if (name === 'toggle-sidebar') {
           document.body.classList.toggle('sidebar-hidden');
@@ -1096,6 +1391,7 @@ graph LR
                 <tr><td><code>Ctrl + O</code></td><td>Markdown 파일 열기</td></tr>
                 <tr><td><code>Ctrl + Shift + O</code></td><td>새 창에서 파일 열기</td></tr>
                 <tr><td><code>Ctrl + S</code></td><td>파일 저장 (원본 파일 또는 다운로드)</td></tr>
+                <tr><td><code>Ctrl + P</code></td><td>인쇄 및 용지 규격 설정 (A4, A3, A5, B5, Letter, Legal)</td></tr>
                 <tr><td><code>Ctrl + 1</code></td><td>서식 보기 모드</td></tr>
                 <tr><td><code>Ctrl + 2</code></td><td>나란히 보기 모드 (에디터 + 서식 미리보기)</td></tr>
                 <tr><td><code>Ctrl + 3</code></td><td>Markdown 편집 모드</td></tr>
@@ -1220,8 +1516,8 @@ pie title 데이터 비율
           if (key === 'n') { e.preventDefault(); action('new-window'); return; }
           if (key === 'o') { e.preventDefault(); action('open-new-window'); return; }
         }
-        if (['o','s','n','1','2','3','b','home'].includes(key)) e.preventDefault();
-        if (key === 'o') action('open'); if (key === 's') action('save'); if (key === 'n') action('new');
+        if (['o','s','n','p','1','2','3','b','home'].includes(key)) e.preventDefault();
+        if (key === 'o') action('open'); if (key === 's') action('save'); if (key === 'n') action('new'); if (key === 'p') action('print');
         if (key === '1') setMode('preview'); if (key === '2') setMode('split'); if (key === '3') setMode('edit'); if (key === 'b') action('toggle-sidebar');
         if (key === 'home') action('to-top');
       });

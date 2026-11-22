@@ -65,6 +65,7 @@
 | **새 창 열기** | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> | 새로운 MD Desk 독립 창 띄우기 |
 | **새 창에서 열기** | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> | 기존 창을 유지한 채 새 창에서 파일 열기 |
 | **파일 저장** | <kbd>Ctrl</kbd> + <kbd>S</kbd> | 원본 파일에 즉시 저장 (새 문서일 경우 저장 위치 지정) |
+| **인쇄 / PDF 저장** | <kbd>Ctrl</kbd> + <kbd>P</kbd> | 주요 용지 규격(A4, A3, A5, B5, Letter, Legal), 방향, 여백 선택 후 인쇄 또는 PDF 저장 |
 | **새 문서** | <kbd>Ctrl</kbd> + <kbd>N</kbd> | 현재 창에서 빈 문서 새로 작성 |
 | **목차 접기/펼치기** | <kbd>Ctrl</kbd> + <kbd>B</kbd> | 왼쪽 내비게이션(목차 트리) 사이드바 열기/닫기 |
 | **화면 최상단 이동** | <kbd>Ctrl</kbd> + <kbd>Home</kbd> | 문서의 맨 위로 즉시 스크롤 |

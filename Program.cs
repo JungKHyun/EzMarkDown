@@ -474,6 +474,15 @@ internal sealed class MainForm : Form
                 var saveAs = root.TryGetProperty("saveAs", out var value) && value.GetBoolean();
                 await SaveFileAsync(content, name, saveAs);
             }
+            else if (type == "exportPdf")
+            {
+                var widthMm = root.TryGetProperty("widthMm", out var wProp) ? wProp.GetDouble() : 210.0;
+                var heightMm = root.TryGetProperty("heightMm", out var hProp) ? hProp.GetDouble() : 297.0;
+                var orientation = root.TryGetProperty("orientation", out var oProp) ? oProp.GetString() : "portrait";
+                var marginMm = root.TryGetProperty("marginMm", out var mProp) ? mProp.GetDouble() : 15.0;
+                var suggestedName = root.TryGetProperty("suggestedName", out var nProp) ? nProp.GetString() ?? "문서" : "문서";
+                await ExportPdfAsync(widthMm, heightMm, orientation, marginMm, suggestedName);
+            }
             else if (type == "openRelative")
             {
                 var relPath = root.GetProperty("path").GetString();
@@ -577,6 +586,61 @@ internal sealed class MainForm : Form
         var name = Path.GetFileName(path);
         Text = $"{name} - MD Desk";
         await webView.ExecuteScriptAsync($"window.mdDeskSaved({JsonSerializer.Serialize(name)});");
+    }
+
+    private async Task ExportPdfAsync(double widthMm, double heightMm, string? orientation, double marginMm, string suggestedName)
+    {
+        try
+        {
+            var baseName = Path.GetFileNameWithoutExtension(suggestedName);
+            if (string.IsNullOrWhiteSpace(baseName)) baseName = "문서";
+
+            using var dialog = new SaveFileDialog
+            {
+                Filter = "PDF 문서|*.pdf",
+                Title = "PDF로 내보내기",
+                FileName = $"{baseName}.pdf",
+                DefaultExt = "pdf",
+                AddExtension = true
+            };
+            if (dialog.ShowDialog(this) != DialogResult.OK)
+            {
+                await webView.ExecuteScriptAsync("window.dispatchEvent(new Event('afterprint'));");
+                return;
+            }
+
+            const double mmPerInch = 25.4;
+            var printSettings = webView.CoreWebView2.Environment.CreatePrintSettings();
+            printSettings.Orientation = string.Equals(orientation, "landscape", StringComparison.OrdinalIgnoreCase)
+                ? CoreWebView2PrintOrientation.Landscape
+                : CoreWebView2PrintOrientation.Portrait;
+            printSettings.PageWidth = widthMm / mmPerInch;
+            printSettings.PageHeight = heightMm / mmPerInch;
+            var marginIn = marginMm / mmPerInch;
+            printSettings.MarginTop = marginIn;
+            printSettings.MarginBottom = marginIn;
+            printSettings.MarginLeft = marginIn;
+            printSettings.MarginRight = marginIn;
+            printSettings.ShouldPrintBackgrounds = true;
+
+            var ok = await webView.CoreWebView2.PrintToPdfAsync(dialog.FileName, printSettings);
+            await webView.ExecuteScriptAsync("window.dispatchEvent(new Event('afterprint'));");
+
+            if (ok)
+            {
+                var pdfName = Path.GetFileName(dialog.FileName);
+                await webView.ExecuteScriptAsync($"if (typeof window.mdDeskToast === 'function') window.mdDeskToast({JsonSerializer.Serialize($"{pdfName} 저장 완료")});");
+            }
+            else
+            {
+                MessageBox.Show(this, "PDF 파일 생성에 실패했습니다.", "MD Desk", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+        catch (Exception ex)
+        {
+            await webView.ExecuteScriptAsync("window.dispatchEvent(new Event('afterprint'));");
+            MessageBox.Show(this, $"PDF 저장 중 오류가 발생했습니다.\n\n{ex.Message}", "MD Desk", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private static bool IsMarkdownFile(string? path) =>
